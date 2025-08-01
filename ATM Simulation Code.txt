@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATM Banking Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .atm-container {
+            background: #2c3e50;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .atm-screen {
+            background: #1a252f;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            border: 3px solid #34495e;
+            min-height: 350px;
+        }
+
+        .screen-header {
+            text-align: center;
+            color: #3498db;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #34495e;
+        }
+
+        .welcome-screen, .pin-screen, .main-menu, .transaction-screen {
+            color: #ecf0f1;
+            text-align: center;
+        }
+
+        .balance-display {
+            background: #27ae60;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .menu-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .menu-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .menu-btn:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .key {
+            background: #34495e;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .key:hover {
+            background: #4a6741;
+        }
+
+        .key.zero {
+            grid-column: span 2;
+        }
+
+        .key.action {
+            background: #e74c3c;
+        }
+
+        .key.action:hover {
+            background: #c0392b;
+        }
+
+        .key.enter {
+            background: #27ae60;
+        }
+
+        .key.enter:hover {
+            background: #229954;
+        }
+
+        .input-display {
+            background: #34495e;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 18px;
+            text-align: center;
+            margin: 15px 0;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .transaction-history {
+            max-height: 200px;
+            overflow-y: auto;
+            margin: 15px 0;
+        }
+
+        .transaction-item {
+            background: #34495e;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+        }
+
+        .transaction-item.deposit {
+            border-left: 4px solid #27ae60;
+        }
+
+        .transaction-item.withdrawal {
+            border-left: 4px solid #e74c3c;
+        }
+
+        .back-btn {
+            background: #95a5a6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        .back-btn:hover {
+            background: #7f8c8d;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            font-size: 14px;
+            margin: 10px 0;
+        }
+
+        .success-message {
+            color: #27ae60;
+            font-size: 14px;
+            margin: 10px 0;
+        }
+
+        @media (max-width: 480px) {
+            .atm-container {
+                padding: 20px;
+            }
+            
+            .menu-options {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="atm-container">
+        <div class="atm-screen" id="screen">
+            <!-- Welcome Screen -->
+            <div class="welcome-screen" id="welcomeScreen">
+                <div class="screen-header">🏦 SECURE BANK ATM</div>
+                <h2>Welcome!</h2>
+                <p style="margin: 20px 0;">Please insert your card and enter your PIN</p>
+                <button class="menu-btn" onclick="showPinScreen()" style="width: 100%;">Insert Card & Continue</button>
+            </div>
+        </div>
+
+        <!-- Keypad -->
+        <div class="keypad" id="keypad" style="display: none;">
+            <button class="key" onclick="addDigit('1')">1</button>
+            <button class="key" onclick="addDigit('2')">2</button>
+            <button class="key" onclick="addDigit('3')">3</button>
+            <button class="key" onclick="addDigit('4')">4</button>
+            <button class="key" onclick="addDigit('5')">5</button>
+            <button class="key" onclick="addDigit('6')">6</button>
+            <button class="key" onclick="addDigit('7')">7</button>
+            <button class="key" onclick="addDigit('8')">8</button>
+            <button class="key" onclick="addDigit('9')">9</button>
+            <button class="key action" onclick="clearInput()">Clear</button>
+            <button class="key zero" onclick="addDigit('0')">0</button>
+            <button class="key enter" onclick="submitInput()">Enter</button>
+        </div>
+    </div>
+
+    <script>
+        // ATM State Management
+        let currentScreen = 'welcome';
+        let currentInput = '';
+        let userBalance = 2500.75;
+        let isLoggedIn = false;
+        let currentOperation = '';
+        let transactionHistory = [
+            { type: 'deposit', amount: 500, date: '2024-01-15', balance: 2500.75 },
+            { type: 'withdrawal', amount: 100, date: '2024-01-14', balance: 2000.75 },
+            { type: 'deposit', amount: 1000, date: '2024-01-13', balance: 1900.75 }
+        ];
+
+        const correctPin = '1234'; // Demo PIN
+
+        function showPinScreen() {
+            currentScreen = 'pin';
+            document.getElementById('keypad').style.display = 'grid';
+            document.getElementById('screen').innerHTML = `
+                <div class="pin-screen">
+                    <div class="screen-header">🏦 SECURE BANK ATM</div>
+                    <h3>Enter Your PIN</h3>
+                    <div class="input-display" id="pinDisplay">****</div>
+                    <p style="font-size: 12px; color: #95a5a6;">Demo PIN: 1234</p>
+                </div>
+            `;
+        }
+
+        function showMainMenu() {
+            currentScreen = 'menu';
+            document.getElementById('keypad').style.display = 'none';
+            document.getElementById('screen').innerHTML = `
+                <div class="main-menu">
+                    <div class="screen-header">🏦 SECURE BANK ATM</div>
+                    <h3>Select Transaction</h3>
+                    <div class="balance-display">Balance: $${userBalance.toFixed(2)}</div>
+                    <div class="menu-options">
+                        <button class="menu-btn" onclick="showBalanceInquiry()">💰 Balance</button>
+                        <button class="menu-btn" onclick="showWithdrawal()">💸 Withdraw</button>
+                        <button class="menu-btn" onclick="showDeposit()">💳 Deposit</button>
+                        <button class="menu-btn" onclick="showHistory()">📋 History</button>
+                    </div>
+                    <button class="back-btn" onclick="logout()" style="width: 100%;">Exit</button>
+                </div>
+            `;
+        }
+
+        function showBalanceInquiry() {
+            document.getElementById('screen').innerHTML = `
+                <div class="transaction-screen">
+                    <div class="screen-header">🏦 BALANCE INQUIRY</div>
+                    <h3>Account Balance</h3>
+                    <div class="balance-display">$${userBalance.toFixed(2)}</div>
+                    <p>Available Balance</p>
+                    <p style="font-size: 12px; color: #95a5a6; margin-top: 20px;">
+                        Last transaction: ${transactionHistory[0].date}
+                    </p>
+                    <button class="back-btn" onclick="showMainMenu()">Back to Menu</button>
+                </div>
+            `;
+        }
+
+        function showWithdrawal() {
+            currentScreen = 'withdrawal';
+            currentOperation = 'withdrawal';
+            document.getElementById('keypad').style.display = 'grid';
+            document.getElementById('screen').innerHTML = `
+                <div class="transaction-screen">
+                    <div class="screen-header">🏦 CASH WITHDRAWAL</div>
+                    <h3>Enter Amount</h3>
+                    <div class="input-display" id="amountDisplay">$0.00</div>
+                    <p style="font-size: 12px; color: #95a5a6;">
+                        Available: $${userBalance.toFixed(2)}
+                    </p>
+                    <p style="font-size: 12px; color: #95a5a6;">
+                        Daily limit: $500
+                    </p>
+                    <button class="back-btn" onclick="showMainMenu()">Cancel</button>
+                </div>
+            `;
+        }
+
+        function showDeposit() {
+            currentScreen = 'deposit';
+            currentOperation = 'deposit';
+            document.getElementById('keypad').style.display = 'grid';
+            document.getElementById('screen').innerHTML = `
+                <div class="transaction-screen">
+                    <div class="screen-header">🏦 CASH DEPOSIT</div>
+                    <h3>Enter Amount</h3>
+                    <div class="input-display" id="amountDisplay">$0.00</div>
+                    <p style="font-size: 12px; color: #95a5a6;">
+                        Insert cash and enter amount
+                    </p>
+                    <button class="back-btn" onclick="showMainMenu()">Cancel</button>
+                </div>
+            `;
+        }
+
+        function showHistory() {
+            document.getElementById('screen').innerHTML = `
+                <div class="transaction-screen">
+                    <div class="screen-header">🏦 TRANSACTION HISTORY</div>
+                    <h3>Recent Transactions</h3>
+                    <div class="transaction-history">
+                        ${transactionHistory.map(transaction => `
+                            <div class="transaction-item ${transaction.type}">
+                                <div>
+                                    <div>${transaction.type.toUpperCase()}</div>
+                                    <div style="font-size: 12px; color: #95a5a6;">${transaction.date}</div>
+                                </div>
+                                <div>
+                                    <div>${transaction.type === 'deposit' ? '+' : '-'}$${transaction.amount.toFixed(2)}</div>
+                                    <div style="font-size: 12px; color: #95a5a6;">Bal: $${transaction.balance.toFixed(2)}</div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <button class="back-btn" onclick="showMainMenu()">Back to Menu</button>
+                </div>
+            `;
+        }
+
+        function addDigit(digit) {
+            if (currentScreen === 'pin') {
+                if (currentInput.length < 4) {
+                    currentInput += digit;
+                    document.getElementById('pinDisplay').textContent = '*'.repeat(currentInput.length);
+                }
+            } else if (currentScreen === 'withdrawal' || currentScreen === 'deposit') {
+                if (currentInput.length < 6) {
+                    currentInput += digit;
+                    const amount = parseFloat(currentInput) / 100;
+                    document.getElementById('amountDisplay').textContent = `$${amount.toFixed(2)}`;
+                }
+            }
+        }
+
+        function clearInput() {
+            currentInput = '';
+            if (currentScreen === 'pin') {
+                document.getElementById('pinDisplay').textContent = '****';
+            } else if (currentScreen === 'withdrawal' || currentScreen === 'deposit') {
+                document.getElementById('amountDisplay').textContent = '$0.00';
+            }
+        }
+
+        function submitInput() {
+            if (currentScreen === 'pin') {
+                if (currentInput === correctPin) {
+                    isLoggedIn = true;
+                    currentInput = '';
+                    showMainMenu();
+                } else {
+                    document.getElementById('screen').innerHTML += `
+                        <div class="error-message">Incorrect PIN. Please try again.</div>
+                    `;
+                    currentInput = '';
+                    setTimeout(() => {
+                        document.getElementById('pinDisplay').textContent = '****';
+                    }, 1000);
+                }
+            } else if (currentScreen === 'withdrawal') {
+                const amount = parseFloat(currentInput) / 100;
+                if (amount > 0 && amount <= userBalance && amount <= 500) {
+                    userBalance -= amount;
+                    transactionHistory.unshift({
+                        type: 'withdrawal',
+                        amount: amount,
+                        date: new Date().toISOString().split('T')[0],
+                        balance: userBalance
+                    });
+                    showTransactionSuccess('withdrawal', amount);
+                } else {
+                    showTransactionError('Insufficient funds or invalid amount');
+                }
+                currentInput = '';
+            } else if (currentScreen === 'deposit') {
+                const amount = parseFloat(currentInput) / 100;
+                if (amount > 0 && amount <= 10000) {
+                    userBalance += amount;
+                    transactionHistory.unshift({
+                        type: 'deposit',
+                        amount: amount,
+                        date: new Date().toISOString().split('T')[0],
+                        balance: userBalance
+                    });
+                    showTransactionSuccess('deposit', amount);
+                } else {
+                    showTransactionError('Invalid deposit amount');
+                }
+                currentInput = '';
+            }
+        }
+
+        function showTransactionSuccess(type, amount) {
+            document.getElementById('keypad').style.display = 'none';
+            document.getElementById('screen').innerHTML = `
+                <div class="transaction-screen">
+                    <div class="screen-header">🏦 TRANSACTION COMPLETE</div>
+                    <h3>✅ Success!</h3>
+                    <div class="success-message">
+                        ${type.toUpperCase()}: $${amount.toFixed(2)}
+                    </div>
+                    <div class="balance-display">New Balance: $${userBalance.toFixed(2)}</div>
+                    <p style="font-size: 12px; color: #95a5a6; margin: 20px 0;">
+                        Transaction completed successfully.<br>
+                        Please take your receipt.
+                    </p>
+                    <button class="back-btn" onclick="showMainMenu()">Continue</button>
+                </div>
+            `;
+        }
+
+        function showTransactionError(message) {
+            document.getElementById('screen').innerHTML += `
+                <div class="error-message">${message}</div>
+            `;
+            setTimeout(() => {
+                if (currentOperation === 'withdrawal') {
+                    showWithdrawal();
+                } else if (currentOperation === 'deposit') {
+                    showDeposit();
+                }
+            }, 2000);
+        }
+
+        function logout() {
+            isLoggedIn = false;
+            currentScreen = 'welcome';
+            currentInput = '';
+            document.getElementById('keypad').style.display = 'none';
+            document.getElementById('screen').innerHTML = `
+                <div class="welcome-screen">
+                    <div class="screen-header">🏦 SECURE BANK ATM</div>
+                    <h2>Thank You!</h2>
+                    <p style="margin: 20px 0;">Please take your card.<br>Have a great day!</p>
+                    <button class="menu-btn" onclick="location.reload()" style="width: 100%;">Start New Session</button>
+                </div>
+            `;
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9683d63b8429b007',t:'MTc1NDAzNTU5My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
